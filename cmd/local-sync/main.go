@@ -11,10 +11,10 @@ import (
 	"github.com/fatih/color"
 	"github.com/joho/godotenv"
 	"github.com/urfave/cli/v3"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/dirsyncer"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/notion"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/syncer"
-	"github.com/yuri67-xk/notion-syncer-cli/pkg/types"
+	"github.com/yuri67-xk/local-sync-cli/internal/dirsyncer"
+	"github.com/yuri67-xk/local-sync-cli/internal/notion"
+	"github.com/yuri67-xk/local-sync-cli/internal/syncer"
+	"github.com/yuri67-xk/local-sync-cli/pkg/types"
 )
 
 var (
@@ -23,11 +23,11 @@ var (
 )
 
 func main() {
-	// ~/.config/notion-syncer/.env から設定を読み込み
+	// ~/.config/local-sync/.env から設定を読み込み
 	loadEnvFile()
 
 	cmd := &cli.Command{
-		Name:    "notion-syncer",
+		Name:    "local-sync",
 		Usage:   "Sync local Markdown files to Notion",
 		Version: Version,
 		Commands: []*cli.Command{
@@ -41,7 +41,7 @@ func main() {
 			&cli.StringFlag{
 				Name:    "api-key",
 				Aliases: []string{"k"},
-				Usage:   "Notion API key (default: ~/.config/notion-syncer/.env or NOTION_API_KEY)",
+				Usage:   "Notion API key (default: ~/.config/local-sync/.env or NOTION_API_KEY)",
 				Sources: cli.EnvVars("NOTION_API_KEY"),
 			},
 			&cli.StringFlag{
@@ -72,14 +72,14 @@ func main() {
 	}
 }
 
-// loadEnvFile ~/.config/notion-syncer/.env から環境変数を読み込む
+// loadEnvFile ~/.config/local-sync/.env から環境変数を読み込む
 func loadEnvFile() {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return
 	}
 
-	envPath := filepath.Join(homeDir, ".config", "notion-syncer", ".env")
+	envPath := filepath.Join(homeDir, ".config", "local-sync", ".env")
 	// ファイルが存在しなくてもエラーにしない
 	_ = godotenv.Load(envPath)
 }
@@ -92,10 +92,10 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	// 必須パラメータの検証
 	if apiKey == "" {
-		return fmt.Errorf("api-key is required. Set via --api-key, NOTION_API_KEY env var, or ~/.config/notion-syncer/.env")
+		return fmt.Errorf("api-key is required. Set via --api-key, NOTION_API_KEY env var, or ~/.config/local-sync/.env")
 	}
 	if parentPageID == "" {
-		return fmt.Errorf("parent-page-id is required. Set via --parent-page-id, NOTION_PARENT_PAGE_ID env var, or ~/.config/notion-syncer/.env")
+		return fmt.Errorf("parent-page-id is required. Set via --parent-page-id, NOTION_PARENT_PAGE_ID env var, or ~/.config/local-sync/.env")
 	}
 
 	// URLからページIDを抽出
@@ -239,7 +239,7 @@ func runSetup(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("failed to get home directory: %w", err)
 	}
 
-	configDir := filepath.Join(homeDir, ".config", "notion-syncer")
+	configDir := filepath.Join(homeDir, ".config", "local-sync")
 	envPath := filepath.Join(configDir, ".env")
 
 	// 既存の設定を読み込み

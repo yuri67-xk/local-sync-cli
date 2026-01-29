@@ -8,8 +8,8 @@ import (
 	"sort"
 
 	"github.com/fatih/color"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/syncer"
-	"github.com/yuri67-xk/notion-syncer-cli/pkg/types"
+	"github.com/yuri67-xk/local-sync-cli/internal/syncer"
+	"github.com/yuri67-xk/local-sync-cli/pkg/types"
 )
 
 // SyncConfig ディレクトリ同期設定

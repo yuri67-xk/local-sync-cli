@@ -1,4 +1,4 @@
-# notion-syncer
+# local-sync
 
 MarkdownファイルをNotionページに同期するCLIツール。
 
@@ -17,15 +17,15 @@ MarkdownファイルをNotionページに同期するCLIツール。
 ## インストール
 
 ```bash
-go install github.com/yuri67-xk/notion-syncer-cli/cmd/notion-syncer@latest
+go install github.com/yuri67-xk/local-sync-cli/cmd/local-sync@latest
 ```
 
 または、ソースからビルド:
 
 ```bash
-git clone https://github.com/yuri67-xk/notion-syncer-cli.git
-cd notion-syncer-cli
-go build -o notion-syncer ./cmd/notion-syncer
+git clone https://github.com/yuri67-xk/local-sync-cli.git
+cd local-sync-cli
+make build
 ```
 
 ## セットアップ
@@ -45,23 +45,23 @@ go build -o notion-syncer ./cmd/notion-syncer
 ### 3. CLIの設定
 
 ```bash
-notion-syncer setup
+local-sync setup
 ```
 
-対話式でAPIキーとParent Page IDを入力。設定は `~/.config/notion-syncer/.env` に保存されます。
+対話式でAPIキーとParent Page IDを入力。設定は `~/.config/local-sync/.env` に保存されます。
 
 ## 使い方
 
 ### 単一ファイルの同期
 
 ```bash
-notion-syncer document.md
+local-sync document.md
 ```
 
 ### ディレクトリの同期
 
 ```bash
-notion-syncer ./docs/
+local-sync ./docs/
 ```
 
 ディレクトリ構造:
@@ -82,7 +82,7 @@ docs/
 ### オプション
 
 ```bash
-notion-syncer [options] <file|directory>
+local-sync [options] <file|directory>
 
 Options:
   -k, --api-key         Notion APIキー（環境変数 NOTION_API_KEY でも可）
@@ -103,7 +103,7 @@ export NOTION_API_KEY="secret_xxx..."
 export NOTION_PARENT_PAGE_ID="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
-または `~/.config/notion-syncer/.env` に設定:
+または `~/.config/local-sync/.env` に設定:
 
 ```
 NOTION_API_KEY=secret_xxx...

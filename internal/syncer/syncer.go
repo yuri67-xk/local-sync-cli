@@ -9,10 +9,10 @@ import (
 
 	"github.com/fatih/color"
 	"github.com/jomei/notionapi"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/converter"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/frontmatter"
-	"github.com/yuri67-xk/notion-syncer-cli/internal/notion"
-	"github.com/yuri67-xk/notion-syncer-cli/pkg/types"
+	"github.com/yuri67-xk/local-sync-cli/internal/converter"
+	"github.com/yuri67-xk/local-sync-cli/internal/frontmatter"
+	"github.com/yuri67-xk/local-sync-cli/internal/notion"
+	"github.com/yuri67-xk/local-sync-cli/pkg/types"
 )
 
 // Syncer シングルファイル同期器

@@ -1,4 +1,4 @@
-module github.com/yuri67-xk/notion-syncer-cli
+module github.com/yuri67-xk/local-sync-cli
 
 go 1.25.0
 

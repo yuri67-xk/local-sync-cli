@@ -1,5 +1,5 @@
 # Binaries (root level only)
-/notion-syncer
+/local-sync
 *.exe
 *.exe~
 *.dll
