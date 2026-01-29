@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-01-29
+
 ### Added
 - Initial release
 - Single file sync (create/update)
@@ -23,4 +25,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verbose output mode
 - Makefile for versioned builds
 
-[Unreleased]: https://github.com/yuri67-xk/local-sync-cli/commits/main
+[Unreleased]: https://github.com/yuri67-xk/local-sync-cli/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/yuri67-xk/local-sync-cli/releases/tag/v0.1.0
