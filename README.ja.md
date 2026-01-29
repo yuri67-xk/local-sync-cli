@@ -1,12 +1,13 @@
 # local-sync
 
-MarkdownファイルをNotionページに同期するCLIツール。
+MarkdownファイルとNotionページを双方向で同期するCLIツール。
 
 [English](README.md)
 
 ## 機能
 
-- 単一ファイルの同期（作成/更新）
+- **Push**: ローカルのMarkdownファイルをNotionに同期（作成/更新）
+- **Pull**: NotionページをローカルのMarkdownファイルに同期
 - ディレクトリの再帰的同期（階層構造を維持）
 - Markdownの各種要素をNotionブロックに変換
   - 見出し（H1-H3、H4以上はBold段落）
@@ -54,16 +55,35 @@ local-sync setup
 
 ## 使い方
 
-### 単一ファイルの同期
+### Push: ローカルファイルをNotionに同期
 
 ```bash
+# 単一ファイルをpush
+local-sync push document.md
+
+# ディレクトリをpush
+local-sync push ./docs/
+
+# 省略形（pushがデフォルト）
 local-sync document.md
 ```
 
-### ディレクトリの同期
+### Pull: Notionページをローカルファイルに同期
 
 ```bash
-local-sync ./docs/
+# Notionからローカルファイルに反映
+local-sync pull document.md
+
+# 確認プロンプトをスキップ
+local-sync pull --force document.md
+```
+
+**注意**: ファイルにはfrontmatterに `notion_page_id` が必要です（push後に自動追加されます）。
+
+### ディレクトリ同期（Push）
+
+```bash
+local-sync push ./docs/
 ```
 
 ディレクトリ構造:
@@ -81,21 +101,31 @@ docs/
 │   └── endpoints.md  → APIセクションの子
 ```
 
-### オプション
+### コマンド
 
 ```bash
-local-sync [options] <file|directory>
+local-sync push [options] <file|directory>   # Notionにpush
+local-sync pull [options] <file>             # Notionからpull
+local-sync setup                             # 対話式設定
+local-sync <file|directory>                  # pushと同じ（後方互換）
+```
 
-Options:
+### Pushオプション
+
+```bash
   -k, --api-key         Notion APIキー（環境変数 NOTION_API_KEY でも可）
   -p, --parent-page-id  親ページID（環境変数 NOTION_PARENT_PAGE_ID でも可）
   -v, --verbose         詳細出力
   --dry-run             実際には同期せず、何が行われるかを表示
-  --help                ヘルプを表示
-  --version             バージョンを表示
+```
 
-Commands:
-  setup                 対話式で設定を行う
+### Pullオプション
+
+```bash
+  -k, --api-key         Notion APIキー（環境変数 NOTION_API_KEY でも可）
+  -v, --verbose         詳細出力
+  -f, --force           確認プロンプトをスキップ
+  --dry-run             実際には同期せず、何が行われるかを表示
 ```
 
 ### 環境変数

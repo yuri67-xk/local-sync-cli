@@ -1,12 +1,13 @@
 # local-sync
 
-A CLI tool for syncing Markdown files to Notion pages.
+A CLI tool for bidirectional sync between Markdown files and Notion pages.
 
 [日本語](README.ja.md)
 
 ## Features
 
-- Sync single files (create/update)
+- **Push**: Sync local Markdown files to Notion (create/update)
+- **Pull**: Sync Notion pages back to local Markdown files
 - Recursive directory sync (preserving hierarchy)
 - Convert various Markdown elements to Notion blocks
   - Headings (H1-H3, H4+ as bold paragraphs)
@@ -54,16 +55,35 @@ Interactive setup for API key and Parent Page ID. Settings are saved to `~/.conf
 
 ## Usage
 
-### Sync a Single File
+### Push: Sync Local Files to Notion
 
 ```bash
+# Push a single file
+local-sync push document.md
+
+# Push a directory
+local-sync push ./docs/
+
+# Shorthand (push is default)
 local-sync document.md
 ```
 
-### Sync a Directory
+### Pull: Sync Notion Pages to Local Files
 
 ```bash
-local-sync ./docs/
+# Pull content from Notion to update local file
+local-sync pull document.md
+
+# Skip confirmation prompt
+local-sync pull --force document.md
+```
+
+**Note**: The file must have a `notion_page_id` in its frontmatter (added automatically after push).
+
+### Directory Sync (Push)
+
+```bash
+local-sync push ./docs/
 ```
 
 Directory structure:
@@ -81,21 +101,31 @@ docs/
 │   └── endpoints.md  → Child of API section
 ```
 
-### Options
+### Commands
 
 ```bash
-local-sync [options] <file|directory>
+local-sync push [options] <file|directory>   # Push to Notion
+local-sync pull [options] <file>             # Pull from Notion
+local-sync setup                             # Interactive configuration
+local-sync <file|directory>                  # Same as push (backward compatible)
+```
 
-Options:
+### Push Options
+
+```bash
   -k, --api-key         Notion API key (or set NOTION_API_KEY env var)
   -p, --parent-page-id  Parent page ID (or set NOTION_PARENT_PAGE_ID env var)
   -v, --verbose         Enable verbose output
   --dry-run             Show what would be done without making changes
-  --help                Show help
-  --version             Show version
+```
 
-Commands:
-  setup                 Interactive configuration
+### Pull Options
+
+```bash
+  -k, --api-key         Notion API key (or set NOTION_API_KEY env var)
+  -v, --verbose         Enable verbose output
+  -f, --force           Skip confirmation prompt
+  --dry-run             Show what would be done without making changes
 ```
 
 ### Environment Variables

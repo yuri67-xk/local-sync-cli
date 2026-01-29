@@ -21,3 +21,20 @@ type SyncResult struct {
 	IsCreated    bool   // 新規作成かどうか
 	ErrorMessage string // エラーメッセージ（失敗時）
 }
+
+// PullConfig pull設定
+type PullConfig struct {
+	APIKey  string // Notion APIキー
+	Verbose bool   // 詳細出力
+	DryRun  bool   // ドライラン
+	Force   bool   // 確認プロンプトをスキップ
+}
+
+// PullResult pull結果
+type PullResult struct {
+	Success      bool   // 成功したか
+	FilePath     string // 更新されたファイルパス
+	PageID       string // 取得元のページID
+	PageTitle    string // ページタイトル
+	ErrorMessage string // エラーメッセージ（失敗時）
+}

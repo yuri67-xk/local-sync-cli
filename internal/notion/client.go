@@ -294,3 +294,72 @@ func formatUUID(uuid string) string {
 	}
 	return fmt.Sprintf("%s-%s-%s-%s-%s", uuid[0:8], uuid[8:12], uuid[12:16], uuid[16:20], uuid[20:32])
 }
+
+// BlockWithChildren ブロックとその子ブロックを保持する構造体
+type BlockWithChildren struct {
+	Block    notionapi.Block
+	Children []BlockWithChildren
+}
+
+// GetAllBlocksRecursive ページの全ブロックを再帰的に取得
+func (c *Client) GetAllBlocksRecursive(ctx context.Context, pageID string) ([]BlockWithChildren, error) {
+	blocks, err := c.GetPageChildren(ctx, pageID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get page children: %w", err)
+	}
+
+	return c.fetchChildrenRecursive(ctx, blocks)
+}
+
+// fetchChildrenRecursive ブロックの子要素を再帰的に取得
+func (c *Client) fetchChildrenRecursive(ctx context.Context, blocks []notionapi.Block) ([]BlockWithChildren, error) {
+	var result []BlockWithChildren
+
+	for _, block := range blocks {
+		bwc := BlockWithChildren{Block: block}
+
+		// HasChildrenがtrueの場合、子ブロックを取得
+		if block.GetHasChildren() {
+			children, err := c.GetPageChildren(ctx, string(block.GetID()))
+			if err != nil {
+				return nil, fmt.Errorf("failed to get children for block %s: %w", block.GetID(), err)
+			}
+
+			childrenWithChildren, err := c.fetchChildrenRecursive(ctx, children)
+			if err != nil {
+				return nil, err
+			}
+			bwc.Children = childrenWithChildren
+		}
+
+		result = append(result, bwc)
+	}
+
+	return result, nil
+}
+
+// GetPageTitle ページのタイトルを取得
+func (c *Client) GetPageTitle(ctx context.Context, pageID string) (string, error) {
+	page, err := c.GetPage(ctx, pageID)
+	if err != nil {
+		return "", err
+	}
+
+	// titleプロパティからタイトルを抽出
+	titleProp, ok := page.Properties["title"]
+	if !ok {
+		return "", nil
+	}
+
+	titleProperty, ok := titleProp.(*notionapi.TitleProperty)
+	if !ok {
+		return "", nil
+	}
+
+	var title strings.Builder
+	for _, rt := range titleProperty.Title {
+		title.WriteString(rt.PlainText)
+	}
+
+	return title.String(), nil
+}

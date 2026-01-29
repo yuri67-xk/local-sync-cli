@@ -13,6 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 	"github.com/yuri67-xk/local-sync-cli/internal/dirsyncer"
 	"github.com/yuri67-xk/local-sync-cli/internal/notion"
+	"github.com/yuri67-xk/local-sync-cli/internal/puller"
 	"github.com/yuri67-xk/local-sync-cli/internal/syncer"
 	"github.com/yuri67-xk/local-sync-cli/pkg/types"
 )
@@ -26,44 +27,73 @@ func main() {
 	// ~/.config/local-sync/.env から設定を読み込み
 	loadEnvFile()
 
+	// 共通フラグ
+	commonFlags := []cli.Flag{
+		&cli.StringFlag{
+			Name:    "api-key",
+			Aliases: []string{"k"},
+			Usage:   "Notion API key (default: ~/.config/local-sync/.env or NOTION_API_KEY)",
+			Sources: cli.EnvVars("NOTION_API_KEY"),
+		},
+		&cli.BoolFlag{
+			Name:    "verbose",
+			Aliases: []string{"v"},
+			Usage:   "Enable verbose output",
+			Value:   false,
+		},
+		&cli.BoolFlag{
+			Name:    "dry-run",
+			Usage:   "Show what would be done without making changes",
+			Value:   false,
+		},
+	}
+
+	// pushコマンド用フラグ（parent-page-idを追加）
+	pushFlags := append([]cli.Flag{
+		&cli.StringFlag{
+			Name:    "parent-page-id",
+			Aliases: []string{"p"},
+			Usage:   "Parent Notion page ID or URL (default: from .env or NOTION_PARENT_PAGE_ID)",
+			Sources: cli.EnvVars("NOTION_PARENT_PAGE_ID"),
+		},
+	}, commonFlags...)
+
+	// pullコマンド用フラグ（--forceを追加）
+	pullFlags := append([]cli.Flag{
+		&cli.BoolFlag{
+			Name:    "force",
+			Aliases: []string{"f"},
+			Usage:   "Skip confirmation prompt",
+			Value:   false,
+		},
+	}, commonFlags...)
+
 	cmd := &cli.Command{
-		Name:    "local-sync",
-		Usage:   "Sync local Markdown files to Notion",
-		Version: Version,
+		Name:           "local-sync",
+		Usage:          "Sync local Markdown files with Notion",
+		Version:        Version,
+		DefaultCommand: "push", // デフォルトはpush（後方互換性）
 		Commands: []*cli.Command{
+			{
+				Name:      "push",
+				Usage:     "Push local Markdown files to Notion",
+				ArgsUsage: "[file|directory]",
+				Flags:     pushFlags,
+				Action:    runPush,
+			},
+			{
+				Name:      "pull",
+				Usage:     "Pull content from Notion to local Markdown files",
+				ArgsUsage: "[file]",
+				Flags:     pullFlags,
+				Action:    runPull,
+			},
 			{
 				Name:   "setup",
 				Usage:  "Setup API key and parent page ID interactively",
 				Action: runSetup,
 			},
 		},
-		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:    "api-key",
-				Aliases: []string{"k"},
-				Usage:   "Notion API key (default: ~/.config/local-sync/.env or NOTION_API_KEY)",
-				Sources: cli.EnvVars("NOTION_API_KEY"),
-			},
-			&cli.StringFlag{
-				Name:    "parent-page-id",
-				Aliases: []string{"p"},
-				Usage:   "Parent Notion page ID or URL (default: from .env or NOTION_PARENT_PAGE_ID)",
-				Sources: cli.EnvVars("NOTION_PARENT_PAGE_ID"),
-			},
-			&cli.BoolFlag{
-				Name:    "verbose",
-				Aliases: []string{"v"},
-				Usage:   "Enable verbose output",
-				Value:   false,
-			},
-			&cli.BoolFlag{
-				Name:    "dry-run",
-				Usage:   "Show what would be done without making changes",
-				Value:   false,
-			},
-		},
-		ArgsUsage: "[file|directory]",
-		Action:    run,
 	}
 
 	if err := cmd.Run(context.Background(), os.Args); err != nil {
@@ -84,7 +114,7 @@ func loadEnvFile() {
 	_ = godotenv.Load(envPath)
 }
 
-func run(ctx context.Context, cmd *cli.Command) error {
+func runPush(ctx context.Context, cmd *cli.Command) error {
 	apiKey := cmd.String("api-key")
 	parentPageID := cmd.String("parent-page-id")
 	verbose := cmd.Bool("verbose")
@@ -225,6 +255,83 @@ func getFileType(info os.FileInfo) string {
 	default:
 		return "unknown"
 	}
+}
+
+// runPull pullコマンドを実行
+func runPull(ctx context.Context, cmd *cli.Command) error {
+	apiKey := cmd.String("api-key")
+	verbose := cmd.Bool("verbose")
+	dryRun := cmd.Bool("dry-run")
+	force := cmd.Bool("force")
+
+	// 必須パラメータの検証
+	if apiKey == "" {
+		return fmt.Errorf("api-key is required. Set via --api-key, NOTION_API_KEY env var, or ~/.config/local-sync/.env")
+	}
+
+	if verbose {
+		color.Yellow("Configuration:")
+		color.Yellow("  API Key: %s", maskAPIKey(apiKey))
+		color.Yellow("  Dry Run: %v", dryRun)
+		color.Yellow("  Force: %v", force)
+	}
+
+	// 引数の検証
+	if cmd.Args().Len() == 0 {
+		return fmt.Errorf("no file specified")
+	}
+
+	target := cmd.Args().First()
+
+	// パスの検証
+	path, err := filepath.Abs(target)
+	if err != nil {
+		return fmt.Errorf("failed to resolve path: %w", err)
+	}
+
+	// ファイル/ディレクトリの存在確認
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("failed to stat path: %w", err)
+	}
+
+	// ディレクトリはv0.2.0では未対応
+	if info.IsDir() {
+		return fmt.Errorf("directory pull is not supported in this version. Please specify a single file")
+	}
+
+	// .mdファイルのみ対応
+	if filepath.Ext(path) != ".md" {
+		return fmt.Errorf("only .md files are supported")
+	}
+
+	if verbose {
+		color.Yellow("Target: %s", path)
+	}
+
+	config := &types.PullConfig{
+		APIKey:  apiKey,
+		Verbose: verbose,
+		DryRun:  dryRun,
+		Force:   force,
+	}
+
+	// 設定検証
+	if err := puller.ValidatePullConfig(config); err != nil {
+		return err
+	}
+
+	p := puller.NewPuller(config)
+	result, err := p.PullFile(ctx, path)
+	if err != nil {
+		return err
+	}
+
+	if result.Success {
+		color.Green("✓ Pulled: %s (from Notion page '%s')", result.FilePath, result.PageTitle)
+	}
+
+	return nil
 }
 
 // runSetup セットアップコマンドを実行
